@@ -454,7 +454,7 @@
   function needsAttention(h){ return !h.photo || !(h.description && h.description.trim()); }
 
   function loadHorses(keepSelection){
-    return sb.from('horses').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: true })
+    return sb.from('horses').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false })
       .then(function(res){
         if (res.error) { $('listBody').innerHTML = '<div class="adm-empty">Could not load horses: ' + esc(res.error.message) + '</div>'; return; }
         horses = res.data || [];
