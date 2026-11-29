@@ -279,6 +279,10 @@ a.btn-primary, a.btn-primary:hover{ color:var(--color-bg); }
 .pager .btn-small{ padding:8px 16px; font-size:13px; }
 .pager .btn[disabled]{ opacity:.4; cursor:not-allowed; pointer-events:none; }
 .pager-status{ font-size:13px; letter-spacing:.04em; text-transform:uppercase; color:color-mix(in srgb, var(--color-text) 60%, transparent); font-weight:600; }
+.sale-intro{ max-width:68ch; }
+.sale-intro p{ margin:0 0 var(--half); }
+.sale-intro p:last-child{ margin-bottom:0; }
+.sale-intro-note{ font-weight:600; color:var(--color-text); }
 .sale-card{ position:relative; background:var(--cw-green); border:2px solid var(--cw-green-light); padding:22px 22px 26px; overflow:hidden; }
 .sale-card-link{ cursor:pointer; transition:border-color .15s ease; }
 .sale-card-link:hover{ border-color:var(--color-accent); }
@@ -760,7 +764,11 @@ footer.sitefoot{ background:var(--cw-green); border-top:2px solid var(--color-ac
   <div class="pagehead">
     <span class="kicker">Horses for Sale</span>
     <h1>Current Horses &amp; Ponies For Sale</h1>
-    <p>A variety of horses, from pleasure rides to top-class performance prospects. Viewings by appointment.</p>
+    <div class="sale-intro">
+      <p>We offer a wide range of quality horses and ponies to suit a variety of riders, abilities and disciplines.</p>
+      <p>Our selection is regularly changing, so please do get in touch if you cannot see exactly what you are looking for, as we often have horses available that are yet to be advertised.</p>
+      <p class="sale-intro-note">Viewings are by appointment only.</p>
+    </div>
   </div>
   <sc-if value="{{ horsesLoading }}" hint-placeholder-val="{{ false }}">
     <p style="padding:calc(1.5*var(--leading)) 0; color:color-mix(in srgb, var(--color-text) 60%, transparent);">Loading horses…</p>
