@@ -294,7 +294,7 @@
               <div class="gallery" id="gallery"></div>
               <label class="gallery-drop" id="galleryDrop" for="f-photo-input">
                 <strong>Drag photos here</strong> or tap to choose files.<br>The first photo is the cover. Drag a photo to reorder it.
-                <input type="file" id="f-photo-input" accept="image/*" multiple>
+                <input type="file" id="f-photo-input" accept="image/*,.heic,.heif" multiple>
               </label>
               <p class="hint" id="photoHint"></p>
             </div>
@@ -628,20 +628,55 @@
     }
   }
 
+  // Turns any photo the browser can open (including iPhone HEIC in Safari) into a
+  // web-friendly JPEG, shrinking very large ones, so storage always accepts it.
+  function prepareImage(file){
+    var web = /^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type);
+    if (file.type === 'image/gif') return Promise.resolve(file);
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file), img = new Image();
+      var keepOrFail = function(){ web ? resolve(file) : reject(new Error('unreadable')); };
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 2000 / Math.max(w, h));
+        if (web && k === 1 && file.size <= 3 * 1048576) { URL.revokeObjectURL(url); return resolve(file); }
+        var c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(blob){
+          if (!blob) return keepOrFail();
+          resolve(new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.86);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); keepOrFail(); };
+      img.src = url;
+    });
+  }
+
   function uploadFiles(fileList){
-    var files = Array.prototype.slice.call(fileList).filter(function(f){ return f.type.indexOf('image/') === 0; });
+    var files = Array.prototype.slice.call(fileList).filter(function(f){ return f.type.indexOf('image/') === 0 || /\.(heic|heif)$/i.test(f.name); });
     if (!files.length) { toast('Please choose image files.', true); return; }
-    files.forEach(function(file){
+    files.forEach(function(original){
       var tile = document.createElement('div');
       tile.className = 'gallery-item uploading'; tile.textContent = 'Uploading\u2026';
       $('gallery').appendChild(tile);
-      var ext = (file.name.match(/\.\w+$/) || ['.jpg'])[0];
-      var path = 'horses/' + uploadFolderId + '/admin-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-      sb.storage.from('horse-photos').upload(path, file, { upsert: false, contentType: file.type }).then(function(res){
+      var folder = uploadFolderId;
+      prepareImage(original).then(function(file){
+        var ext = (file.name.match(/\.\w+$/) || ['.jpg'])[0];
+        var path = 'horses/' + folder + '/admin-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
+        return sb.storage.from('horse-photos').upload(path, file, { upsert: false, contentType: file.type }).then(function(res){
+          tile.remove();
+          if (res.error) { toast('Upload failed: ' + res.error.message, true); return; }
+          if (folder !== uploadFolderId) return;
+          currentPhotos.push(sb.storage.from('horse-photos').getPublicUrl(path).data.publicUrl);
+          renderGallery(); refreshDirty();
+        });
+      }).catch(function(){
         tile.remove();
-        if (res.error) { toast('Upload failed: ' + res.error.message, true); return; }
-        currentPhotos.push(sb.storage.from('horse-photos').getPublicUrl(path).data.publicUrl);
-        renderGallery(); refreshDirty();
+        toast(/\.(heic|heif)$/i.test(original.name)
+          ? 'This browser cannot open iPhone HEIC photos. Use Safari, or save the photo as a JPEG first.'
+          : 'Could not read ' + original.name + '. Try saving it as a JPEG first.', true);
       });
     });
   }
